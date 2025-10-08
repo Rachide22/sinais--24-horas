@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sala de Sinais Aviator</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#1b2330;
+      --muted:#9fb3c6;
+      --accent:#06f6e8;
+      --glass: rgba(255,255,255,0.03);
+      --rounded:16px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071226 0%, #0b1630 100%);color:#eaf6ff}
+    .wrap{max-width:720px;margin:0 auto;padding:22px}
+    header{text-align:center;padding:18px 10px}
+    .title{font-size:36px;font-weight:800;color:var(--accent);display:flex;align-items:center;justify-content:center;gap:10px}
+    .subtitle{color:var(--muted);margin-top:8px}
+    .countdown{color:#3be6cf;margin-top:12px;font-weight:700}
+    .buttons{display:flex;gap:12px;justify-content:center;margin:18px 0}
+    .btn{padding:14px 20px;border-radius:14px;border:0;cursor:pointer;font-weight:700}
+    .btn-reg{background:linear-gradient(90deg,#ff6b00,#ff3a3a);color:white;box-shadow:0 6px 18px rgba(255,80,0,0.15)}
+    .btn-wpp{background:linear-gradient(90deg,#0fcf8b,#1fbf9f);color:white}
+    .card{background:var(--card);padding:18px;border-radius:18px;margin:18px 0;box-shadow:0 6px 18px rgba(0,0,0,0.45)}
+    .card h3{margin:0 0 8px 0}
+    .signal-list{display:flex;flex-direction:column;gap:12px}
+    .signal{
+      display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      font-weight:700;
+    }
+    .signal .left{display:flex;align-items:center;gap:12px}
+    .dot{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+    .meta{color:var(--muted);font-weight:600}
+    .win-notice{border:2px solid rgba(11,235,211,0.12);padding:14px;border-radius:12px;margin-top:14px;background:linear-gradient(180deg, rgba(6,246,232,0.02), transparent)}
+    .notice-card{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+    .notice-card strong{display:inline-block;margin-left:6px}
+    .small{font-size:13px;color:var(--muted)}
+    footer{height:64px}
+    /* colors for candles */
+    .blue{background:linear-gradient(180deg,#93d5ff,#3ba8ff);color:#04293a}
+    .purple{background:linear-gradient(180deg,#b99cff,#8453ff);color:#1b063a}
+    .pink{background:linear-gradient(180deg,#ffd1f0,#ff6ac1);color:#3b0022}
+    /* responsive adjustments */
+    @media (max-width:420px){
+      .title{font-size:28px}
+      .dot{width:42px;height:42px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">🚀 Sala de Sinais Aviator</div>
+      <div class="subtitle">Sinais automáticos 24/7 · Atualização a cada 1 minuto</div>
+      <div id="countdown" class="countdown">Próximo sinal em 60s</div>
+    </header>
+
+    <div class="buttons">
+      <a id="regLink" class="btn btn-reg" href="https://media1.placard.co.mz/redirect.aspx?pid=2229&bid=1514" target="_blank" rel="noopener noreferrer">🔥 Criar Conta</a>
+      <a id="wppLink" class="btn btn-wpp" href="https://wa.me/qr/6N7453FIRKGAI1" target="_blank" rel="noopener noreferrer">💬 Grupo VIP</a>
+    </div>
+
+    <div class="card">
+      <h3>📊 Entradas Confirmadas</h3>
+      <div id="confirmed" class="signal-list" aria-live="polite">
+        <!-- último sinal aparece aqui -->
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔥 Em demonstração</h3>
+      <div class="win-notice">
+        <!-- Notificações de ganhos (segunda imagem) -->
+        <div id="wins" class="signal-list">
+          <!-- cartões clicáveis -->
+          <!-- exemplo será gerado dinamicamente -->
+        </div>
+      </div>
+      <div class="small" style="margin-top:10px">
+        👉 Clique em qualquer notificação para abrir a Placard e começar.
+      </div>
+    </div>
+
+    <footer></footer>
+  </div>
+
+  <script>
+    // Links fornecidos (já também usados nos botões)
+    const PLACARD_LINK = "https://media1.placard.co.mz/redirect.aspx?pid=2229&bid=1514";
+    // Regras de cor:
+    // azul: 1.00 - 1.99
+    // roxo: 2.00 - 9.99
+    // rosa: >= 10.00 (infinito teórico — aqui geramos valores altos)
+    function formatX(x){
+      // se >= 10 exibir sem muitas casas decimais
+      if(x >= 10) return (Math.round(x*100)/100).toFixed(2) + "X";
+      return (Math.round(x*100)/100).toFixed(2) + "X";
+    }
+
+    function chooseCategory(){
+      // Pesos: azul 55%, roxo 35%, rosa 10% (ajustável)
+      const r = Math.random();
+      if(r < 0.55) return 'blue';
+      if(r < 0.9) return 'purple';
+      return 'pink';
+    }
+
+    function generateMultiplier(){
+      const cat = chooseCategory();
+      if(cat === 'blue'){
+        return Number((1 + Math.random()*0.99).toFixed(4)); // 1.00 - 1.99
+      } else if(cat === 'purple'){
+        return Number((2 + Math.random()*7.99).toFixed(4)); // 2.00 - 9.99
+      } else {
+        // pink: gerar cauda exponencial acima de 10 para simular multiplicadores grandes
+        // base 10 + exponencial com média ~12 (limitamos para evitar infinito)
+        const e = Math.random();
+        // Inversa exponencial: -ln(1-u)*scale
+        const scale = 20;
+        const val = 10 + Math.min(-Math.log(1 - e) * scale, 1000); // cap em 1010
+        return Number(val.toFixed(4));
+      }
+    }
+
+    function getColorClass(x){
+      if(x >= 10) return 'pink';
+      if(x >= 2) return 'purple';
+      return 'blue';
+    }
+
+    function nowTimeString(){
+      const d = new Date();
+      return d.toLocaleTimeString();
+    }
+
+    // DOM
+    const confirmedEl = document.getElementById('confirmed');
+    const winsEl = document.getElementById('wins');
+    const countdownEl = document.getElementById('countdown');
+
+    // Keep last signals list
+    let lastSignals = [];
+
+    function addSignalToConfirmed(signal){
+      // show last signal on top
+      lastSignals.unshift(signal);
+      if(lastSignals.length > 8) lastSignals.pop();
+
+      confirmedEl.innerHTML = '';
+      lastSignals.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'signal';
+        row.innerHTML = `
+          <div class="left">
+            <div class="dot ${getColorClass(s.mult)}">${formatX(s.mult)}</div>
+            <div>
+              <div style="font-weight:800">${s.label}</div>
+              <div class="meta">${s.time} — ${s.tag}</div>
+            </div>
+          </div>
+          <div style="min-width:90px;text-align:right;color:var(--muted);font-weight:800">${s.extra || ''}</div>
+        `;
+        confirmedEl.appendChild(row);
+      });
+    }
+
+    function createWinNotice(name, inAmount, outAmount, mult){
+      // cria um cartao clicável que abre o link da Placard
+      const a = document.createElement('a');
+      a.className = 'notice-card';
+      a.href = PLACARD_LINK;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.display = 'block';
+      a.style.marginBottom = '10px';
+      a.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">🔥 Em demonstração: <strong>${name}</strong></div>
+            <div class="small">Entrou com ${inAmount} e saiu com ${outAmount} — ${mult} </div>
+          </div>
+          <div style="font-weight:900;font-size:18px">👉</div>
+        </div>
+      `;
+      // Adicionar ao topo
+      winsEl.insertBefore(a, winsEl.firstChild);
+      // Limitar a lista
+      while(winsEl.children.length > 6) winsEl.removeChild(winsEl.lastChild);
+    }
+
+    // Simula nomes para as notificações
+    const sampleNames = ['Fernando','Carlos','Mateus','Rosa','Lucia','Miguel','Joana','Pedro'];
+
+    function generateAndDisplaySignal(){
+      const mult = generateMultiplier();
+      const color = getColorClass(mult);
+      const label = `${nowTimeString()} — ${color === 'pink' ? 'Rosa' : color === 'purple' ? 'Roxo' : 'Azul'} • ${formatX(mult)}`;
+      const signal = {
+        time: nowTimeString(),
+        mult: mult,
+        label: label,
+        tag: color === 'pink' ? 'Alta' : color === 'purple' ? 'Média' : 'Baixa',
+        extra: color === 'pink' ? '💖' : color === 'purple' ? '💜' : '🔵'
+      };
+      addSignalToConfirmed(signal);
+
+      // ocasionalmente gerar uma notificação de ganho que linka pra Placard
+      // se multiplier >= 1.5 e um sorteio aleatório
+      const chanceWinNotice = Math.random();
+      if(chanceWinNotice < 0.35){ // 35% de chance de gerar uma notificação curta
+        const name = sampleNames[Math.floor(Math.random()*sampleNames.length)];
+        // valores de exemplo
+        const inAmt = (Math.floor(200 + Math.random()*4000)).toLocaleString('pt-PT') + " MT";
+        const outAmt = (Math.round((200 + Math.random()*4000)* (1 + mult/2) )).toLocaleString('pt-PT') + " MT";
+        createWinNotice(name, inAmt, outAmt, formatX(mult));
+      }
+    }
+
+    // Contador e agendamento a cada 60s
+    let secondsLeft = 60;
+    function tick(){
+      secondsLeft--;
+      if(secondsLeft <= 0){
+        generateAndDisplaySignal();
+        secondsLeft = 60;
+      }
+      countdownEl.textContent = `Próximo sinal em ${secondsLeft}s`;
+    }
+
+    // Inicializa com um sinal e algumas notificações
+    (function init(){
+      // Gera 3 sinais iniciais rapidamente
+      for(let i=0;i<3;i++){
+        generateAndDisplaySignal();
+      }
+      secondsLeft = 60;
+      countdownEl.textContent = `Próximo sinal em ${secondsLeft}s`;
+      // iniciar tick cada 1s
+      setInterval(tick, 1000);
+    })();
+
+    // Para GitHub Pages: nada de especial necessário, é client-side.
+  </script>
+</body>
+</html>
